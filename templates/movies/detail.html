@@ -1,0 +1,640 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>{{ movie.title }} ({{ movie.release_year }}) - Reviews & Verdicts | CineVerdict</title>
+  <meta name="description" content="Watch {{ movie.title }} trailer and give your verdict: This is Cinema, ok good, or Skip it bro!">
+
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="{% static 'movies/css/style.css' %}?v=4.9">
+</head>
+<body class="detail-page-body">
+
+  <!-- Breadcrumb Navigation Bar -->
+  <aside class="top-announcement" aria-label="Breadcrumb">
+    <div class="container announcement-content">
+      <div class="breadcrumb-nav">
+        <a href="/" class="breadcrumb-link">← Back to All Movies</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="/?category={{ movie.category }}" class="breadcrumb-link">{{ movie.get_category_display }}</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ movie.title }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sticky Minimal Header -->
+  <header class="site-header site-header-detail">
+    <div class="container header-main">
+      <div class="brand-area">
+        <a href="/" class="brand-logo" aria-label="CineVerdict Home">
+          <span class="logo-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+          </span>
+          <div class="logo-text">
+            <span class="logo-title">Cine<span class="highlight">Verdict</span></span>
+            <span class="logo-subtitle">Movie Verdicts & Reviews</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Category Filter Navigation in Header -->
+      <nav class="category-nav-bar-detail" aria-label="Language categories">
+        <ul class="category-list-compact">
+          <li><a href="/" class="category-chip">All</a></li>
+          <li><a href="/?category=hindi" class="category-chip {% if movie.category == 'hindi' %}active{% endif %}">Hindi</a></li>
+          <li><a href="/?category=telugu" class="category-chip {% if movie.category == 'telugu' %}active{% endif %}">Telugu</a></li>
+          <li><a href="/?category=tamil" class="category-chip {% if movie.category == 'tamil' %}active{% endif %}">Tamil</a></li>
+          <li><a href="/?category=bengali" class="category-chip {% if movie.category == 'bengali' %}active{% endif %}">Bengali</a></li>
+          <li><a href="/?category=kannada" class="category-chip {% if movie.category == 'kannada' %}active{% endif %}">Kannada</a></li>
+          <li><a href="/?category=malayalam" class="category-chip {% if movie.category == 'malayalam' %}active{% endif %}">Malayalam</a></li>
+          <li><a href="/?category=punjabi" class="category-chip {% if movie.category == 'punjabi' %}active{% endif %}">Punjabi</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-right-actions">
+        <!-- User Auth Area in Header -->
+        <div class="header-auth-area" id="headerAuthArea">
+          {% if request.user.is_authenticated %}
+          <div class="user-profile-menu">
+            <span class="user-greeting">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <strong class="auth-username">{{ request.user.username }}</strong>
+            </span>
+            <a href="{% url 'movies:logout' %}?next={{ request.path }}" class="btn-auth-logout" id="headerLogoutBtn" title="Log out">Sign Out</a>
+          </div>
+          {% else %}
+          <div class="auth-buttons-dock">
+            <button type="button" class="btn-auth-login" id="openSignInBtn" onclick="openAuthModal('signin')">Sign In</button>
+            <button type="button" class="btn-auth-register" id="openSignUpBtn" onclick="openAuthModal('signup')">Sign Up</button>
+          </div>
+          {% endif %}
+        </div>
+
+        <a href="/" class="btn btn-back-home">
+          <span>← All Movies</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       HERO CINEMATIC TRAILER & MOVIE BANNER (Exact Match to User Screenshot)
+       ========================================================================= -->
+  <section class="hero-cinematic-wrapper" id="heroCinematic">
+    
+    <!-- Movie Poster / Backdrop Background Container (Click Banner to Watch Trailer) -->
+    <div 
+      class="hero-media-backdrop" 
+      id="heroMediaBackdrop"
+      data-trailer-url="{{ movie.get_trailer_interactive_embed_url }}"
+      data-youtube-url="{{ movie.get_trailer_watch_url }}"
+      data-movie-title="{{ movie.title }}"
+      onclick="openTrailerModal('{{ movie.get_trailer_interactive_embed_url }}', '{{ movie.get_trailer_watch_url }}', '{{ movie.title|escapejs }}')"
+      role="button"
+      tabindex="0"
+      aria-label="Click banner to watch official trailer"
+      title="Click banner to watch official trailer"
+    >
+      <img src="{{ movie.get_backdrop_url }}" alt="{{ movie.title }} Backdrop" class="backdrop-static-img" id="heroBackdropImg">
+      <!-- Dark Vignette Gradient Overlays -->
+      <div class="hero-gradient-overlay"></div>
+    </div>
+
+    <!-- Center Play/Trailer Action Button (Click to start trailer) -->
+    <div 
+      class="hero-center-play" 
+      id="heroCenterPlay"
+      data-trailer-url="{{ movie.get_trailer_interactive_embed_url }}"
+      data-youtube-url="{{ movie.get_trailer_watch_url }}"
+      data-movie-title="{{ movie.title }}"
+      onclick="openTrailerModal('{{ movie.get_trailer_interactive_embed_url }}', '{{ movie.get_trailer_watch_url }}', '{{ movie.title|escapejs }}')"
+      role="button"
+      tabindex="0"
+      aria-label="Watch Official Trailer for {{ movie.title }}"
+    >
+      <button 
+        type="button" 
+        class="cinematic-play-btn" 
+        id="playTrailerBtn" 
+        data-trailer-url="{{ movie.get_trailer_interactive_embed_url }}"
+        data-youtube-url="{{ movie.get_trailer_watch_url }}"
+        data-movie-title="{{ movie.title }}"
+        aria-label="Watch Full Trailer"
+      >
+        <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+      </button>
+      <span class="play-btn-label">Watch Trailer</span>
+    </div>
+
+    <!-- Top-Right Engagement Badge (Exact match to screenshot) -->
+    <div class="hero-top-right-badge">
+      <div class="release-status-chip">
+        <span class="status-dot"></span>
+        <span class="status-text">
+          {% if movie.release_year >= 2025 %}
+            Coming to Theaters • {{ movie.release_year }}
+          {% else %}
+            Released • {{ movie.release_year }}
+          {% endif %}
+        </span>
+      </div>
+      <div class="engagement-chip">
+        <span class="interested-text">{% if movie.total_votes == 0 %}No ratings yet{% else %}{{ movie.total_votes }} vote{{ movie.total_votes|pluralize }}{% endif %}</span>
+        <button type="button" class="share-btn" onclick="shareMovie()" title="Share this movie">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Overlapping Poster and Movie Info (Exact match to screenshot) -->
+    <div class="hero-bottom-info">
+      <div class="container hero-bottom-container">
+        
+        <!-- Left Side: Floating Vertical Poster Card -->
+        <div class="hero-poster-wrapper">
+          <img 
+            src="{{ movie.get_poster_url }}" 
+            alt="Poster for {{ movie.title }}" 
+            class="hero-floating-poster"
+            loading="eager"
+          >
+          <span class="poster-tag tag-{{ movie.category }}">{{ movie.get_category_display }}</span>
+        </div>
+
+        <!-- Center Metadata Column -->
+        <div class="hero-details-column">
+          <div class="movie-meta-tagline">
+            <span>Movie</span> • <span>{{ movie.release_year }}</span>
+            {% if movie.genre %} • <span class="genre-text">{{ movie.genre }}</span>{% endif %}
+          </div>
+          
+          <h1 class="hero-movie-title">{{ movie.title }}</h1>
+
+          <!-- 3-Column Metadata Row (Like Screenshot) -->
+          <div class="hero-metadata-grid">
+            <div class="meta-col">
+              <span class="meta-col-label">Directed By</span>
+              <span class="meta-col-val">{{ movie.director|default:"Director" }}</span>
+            </div>
+            <div class="meta-col">
+              <span class="meta-col-label">Country</span>
+              <span class="meta-col-val">India</span>
+            </div>
+            <div class="meta-col">
+              <span class="meta-col-label">Language</span>
+              <span class="meta-col-val">{{ movie.get_category_display }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: CTA Action Buttons (Like Screenshot) -->
+        <div class="hero-cta-column">
+          <a href="#verdictSection" class="btn btn-hero-primary" id="rateMovieCta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Rate This Movie</span>
+          </a>
+          <button type="button" class="btn btn-hero-secondary" onclick="scrollToReviews()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Read Reviews</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+
+  <!-- =========================================================================
+       AUDIENCE RATING & VERDICTS SECTION
+       ========================================================================= -->
+  <main class="detail-main-content">
+    <div class="container">
+
+      <!-- AUDIENCE VERDICT RATING CARD (After Little Scroll) -->
+      <section class="verdict-rating-card" id="verdictSection">
+        <div class="verdict-card-header">
+          <div>
+            <span class="verdict-kicker">COMMUNITY REACTION</span>
+            <h2 class="verdict-heading">Give Your Movie Verdict</h2>
+            <p class="verdict-subheading">How did this movie hit for you? Choose your honest audience reaction:</p>
+          </div>
+          <div class="total-votes-pill" id="totalVotesPill">
+            <strong id="totalVotesCount">{{ movie.total_votes }}</strong> Total Votes
+          </div>
+        </div>
+
+        <!-- The 5 User Verdict Buttons -->
+        <div class="detail-verdict-buttons verdict-buttons-5">
+          <button 
+            type="button" 
+            class="detail-verdict-btn btn-detail-peak-cinema {% if user_review and user_review.verdict == 'peak_cinema' %}active{% endif %}" 
+            data-verdict="peak_cinema" 
+            data-movie-id="{{ movie.id }}"
+            aria-label="Vote Peak Cinema"
+          >
+            <div class="btn-left-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </div>
+            <div class="btn-text-content">
+              <span class="btn-headline">Peak Cinema</span>
+              <span class="btn-subtext">Absolute Masterpiece</span>
+            </div>
+            <div class="btn-counter-badge" id="count-peak_cinema-{{ movie.id }}">
+              {{ movie.peak_cinema_count }}
+            </div>
+          </button>
+
+          <button 
+            type="button" 
+            class="detail-verdict-btn btn-detail-perfect {% if user_review and user_review.verdict == 'perfect' %}active{% endif %}" 
+            data-verdict="perfect" 
+            data-movie-id="{{ movie.id }}"
+            aria-label="Vote perfect"
+          >
+            <div class="btn-left-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="btn-text-content">
+              <span class="btn-headline">perfect</span>
+              <span class="btn-subtext">Flawless & Brilliant</span>
+            </div>
+            <div class="btn-counter-badge" id="count-perfect-{{ movie.id }}">
+              {{ movie.perfect_count }}
+            </div>
+          </button>
+
+          <button 
+            type="button" 
+            class="detail-verdict-btn btn-detail-alright {% if user_review and user_review.verdict == 'its_alright' %}active{% endif %}" 
+            data-verdict="its_alright" 
+            data-movie-id="{{ movie.id }}"
+            aria-label="Vote Its Alright"
+          >
+            <div class="btn-left-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div class="btn-text-content">
+              <span class="btn-headline">Its Alright</span>
+              <span class="btn-subtext">Decent / One-Time Watch</span>
+            </div>
+            <div class="btn-counter-badge" id="count-its_alright-{{ movie.id }}">
+              {{ movie.its_alright_count }}
+            </div>
+          </button>
+
+          <button 
+            type="button" 
+            class="detail-verdict-btn btn-detail-why {% if user_review and user_review.verdict == 'why' %}active{% endif %}" 
+            data-verdict="why" 
+            data-movie-id="{{ movie.id }}"
+            aria-label="Vote Why ??"
+          >
+            <div class="btn-left-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="btn-text-content">
+              <span class="btn-headline">Why ??</span>
+              <span class="btn-subtext">What Were They Thinking?</span>
+            </div>
+            <div class="btn-counter-badge" id="count-why-{{ movie.id }}">
+              {{ movie.why_count }}
+            </div>
+          </button>
+
+          <button 
+            type="button" 
+            class="detail-verdict-btn btn-detail-skip {% if user_review and user_review.verdict == 'skip_skip_skip' %}active{% endif %}" 
+            data-verdict="skip_skip_skip" 
+            data-movie-id="{{ movie.id }}"
+            aria-label="Vote Skip Skip Skip"
+          >
+            <div class="btn-left-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </div>
+            <div class="btn-text-content">
+              <span class="btn-headline">Skip Skip Skip</span>
+              <span class="btn-subtext">Don't Waste Your Time</span>
+            </div>
+            <div class="btn-counter-badge" id="count-skip_skip_skip-{{ movie.id }}">
+              {{ movie.skip_skip_skip_count }}
+            </div>
+          </button>
+        </div>
+
+        <!-- Live Verdict Distribution Bar -->
+        <div class="detail-distribution-section">
+          <div class="distribution-labels">
+            <span>Verdict Breakdown:</span>
+            <span id="dominantLeader">
+              {% if movie.dominant_verdict %}
+                Current Consensus: <strong>{{ movie.dominant_verdict.label }}</strong>
+              {% else %}
+                Be the first to vote!
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="detail-verdict-bar" id="verdict-bar-{{ movie.id }}">
+            <span class="bar-empty-placeholder" id="barEmptyPlaceholder-{{ movie.id }}" style="{% if movie.total_votes > 0 %}display: none;{% endif %}">No votes yet</span>
+            <div class="bar-peak-cinema" id="bar-peak_cinema-{{ movie.id }}" style="width: {{ movie.percentages.peak_cinema }}%;" title="Peak Cinema: {{ movie.percentages.peak_cinema }}%">
+              {% if movie.percentages.peak_cinema > 8 %}{{ movie.percentages.peak_cinema }}%{% endif %}
+            </div>
+            <div class="bar-perfect" id="bar-perfect-{{ movie.id }}" style="width: {{ movie.percentages.perfect }}%;" title="perfect: {{ movie.percentages.perfect }}%">
+              {% if movie.percentages.perfect > 8 %}{{ movie.percentages.perfect }}%{% endif %}
+            </div>
+            <div class="bar-alright" id="bar-its_alright-{{ movie.id }}" style="width: {{ movie.percentages.its_alright }}%;" title="Its Alright: {{ movie.percentages.its_alright }}%">
+              {% if movie.percentages.its_alright > 8 %}{{ movie.percentages.its_alright }}%{% endif %}
+            </div>
+            <div class="bar-why" id="bar-why-{{ movie.id }}" style="width: {{ movie.percentages.why }}%;" title="Why ??: {{ movie.percentages.why }}%">
+              {% if movie.percentages.why > 8 %}{{ movie.percentages.why }}%{% endif %}
+            </div>
+            <div class="bar-skip" id="bar-skip_skip_skip-{{ movie.id }}" style="width: {{ movie.percentages.skip_skip_skip }}%;" title="Skip Skip Skip: {{ movie.percentages.skip_skip_skip }}%">
+              {% if movie.percentages.skip_skip_skip > 8 %}{{ movie.percentages.skip_skip_skip }}%{% endif %}
+            </div>
+          </div>
+
+          <div class="distribution-legend">
+            <span class="legend-item"><span class="legend-dot dot-peak-cinema"></span> Peak Cinema ({{ movie.percentages.peak_cinema }}%)</span>
+            <span class="legend-item"><span class="legend-dot dot-perfect"></span> perfect ({{ movie.percentages.perfect }}%)</span>
+            <span class="legend-item"><span class="legend-dot dot-alright"></span> Its Alright ({{ movie.percentages.its_alright }}%)</span>
+            <span class="legend-item"><span class="legend-dot dot-why"></span> Why ?? ({{ movie.percentages.why }}%)</span>
+            <span class="legend-item"><span class="legend-dot dot-skip"></span> Skip Skip Skip ({{ movie.percentages.skip_skip_skip }}%)</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TWO-COLUMN LAYOUT: PLOT / DETAILS & REVIEWS -->
+      <div class="detail-content-layout">
+        
+        <!-- Left Column: Storyline, Cast & Details -->
+        <div class="detail-left-col">
+          
+          <section class="info-card">
+            <h3 class="info-card-title">Synopsis & Story</h3>
+            <p class="synopsis-full-text">{{ movie.synopsis }}</p>
+
+            <hr class="info-divider">
+
+            <h3 class="info-card-title">Star Cast & Crew</h3>
+            <div class="crew-list">
+              <div class="crew-row">
+                <span class="crew-role">Director:</span>
+                <span class="crew-name">{{ movie.director|default:"Not specified" }}</span>
+              </div>
+              <div class="crew-row">
+                <span class="crew-role">Starring Cast:</span>
+                <span class="crew-name">{{ movie.cast|default:"Star cast" }}</span>
+              </div>
+              <div class="crew-row">
+                <span class="crew-role">Genre:</span>
+                <span class="crew-name">{{ movie.genre }}</span>
+              </div>
+              <div class="crew-row">
+                <span class="crew-role">Language / Industry:</span>
+                <span class="crew-name">{{ movie.get_category_display }}</span>
+              </div>
+            </div>
+          </section>
+
+
+        </div>
+
+        <!-- Right Column: Add Review Form & Community Thoughts -->
+        <div class="detail-right-col" id="reviewsSection">
+          
+          <section class="info-card write-review-card">
+            <h3 class="info-card-title">Post Your Review</h3>
+
+            {% if request.user.is_authenticated %}
+            <div class="auth-reviewer-info">
+              <span class="auth-posting-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Posting as <strong id="postingAsUser">{{ request.user.username }}</strong>
+              </span>
+              {% if user_review and user_review.comment %}
+              <span class="existing-review-tag">You already reviewed this movie (will update)</span>
+              {% endif %}
+            </div>
+            {% else %}
+            <div class="auth-gate-banner" onclick="openAuthModal('signin', 'Please sign in or create an account to post your review!')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span><strong>Sign in required:</strong> Click here to sign in or create an account to post a review.</span>
+            </div>
+            {% endif %}
+            
+            <form id="detailReviewForm" class="detail-review-form">
+              <input type="hidden" id="detailMovieId" value="{{ movie.id }}">
+              <input type="hidden" id="detailReviewerName" value="{{ request.user.username|default:'' }}">
+
+              <div class="form-group">
+                <label>Choose Verdict:</label>
+                <div class="verdict-radio-pills">
+                  <label class="radio-pill pill-peak-cinema">
+                    <input type="radio" name="verdict_choice" value="peak_cinema" {% if user_review.verdict == 'peak_cinema' or not user_review %}checked{% endif %}>
+                    <span>Peak Cinema</span>
+                  </label>
+                  <label class="radio-pill pill-perfect">
+                    <input type="radio" name="verdict_choice" value="perfect" {% if user_review.verdict == 'perfect' %}checked{% endif %}>
+                    <span>perfect</span>
+                  </label>
+                  <label class="radio-pill pill-alright">
+                    <input type="radio" name="verdict_choice" value="its_alright" {% if user_review.verdict == 'its_alright' %}checked{% endif %}>
+                    <span>Its Alright</span>
+                  </label>
+                  <label class="radio-pill pill-why">
+                    <input type="radio" name="verdict_choice" value="why" {% if user_review.verdict == 'why' %}checked{% endif %}>
+                    <span>Why ??</span>
+                  </label>
+                  <label class="radio-pill pill-skip">
+                    <input type="radio" name="verdict_choice" value="skip_skip_skip" {% if user_review.verdict == 'skip_skip_skip' %}checked{% endif %}>
+                    <span>Skip Skip Skip</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="detailReviewComment">Your Written Review / Thoughts:</label>
+                <textarea id="detailReviewComment" class="form-textarea" rows="3" placeholder="Share why you rated this film this way...">{{ user_review.comment|default:'' }}</textarea>
+              </div>
+
+              <button type="submit" class="btn btn-submit-full" id="detailSubmitReviewBtn">
+                {% if user_review and user_review.comment %}Update Your Review{% else %}Post Verdict & Review{% endif %}
+              </button>
+            </form>
+          </section>
+
+          <!-- Community Reviews List -->
+          <section class="info-card reviews-display-card">
+            <h3 class="info-card-title">What Others Are Saying ({{ reviews|length }})</h3>
+            
+            <div id="detailReviewsList" class="reviews-feed-container">
+              {% for review in reviews %}
+              <div class="review-item">
+                <div class="review-item-header">
+                  <span class="reviewer-name">{{ review.user_name }}</span>
+                  <span class="review-verdict-badge 
+                    {% if review.verdict == 'peak_cinema' or review.verdict == 'cinema' %}pill-peak-cinema
+                    {% elif review.verdict == 'perfect' %}pill-perfect
+                    {% elif review.verdict == 'its_alright' or review.verdict == 'ok_good' %}pill-alright
+                    {% elif review.verdict == 'why' %}pill-why
+                    {% else %}pill-skip{% endif %}"
+                  >
+                    {% if review.verdict == 'peak_cinema' or review.verdict == 'cinema' %}Peak Cinema
+                    {% elif review.verdict == 'perfect' %}perfect
+                    {% elif review.verdict == 'its_alright' or review.verdict == 'ok_good' %}Its Alright
+                    {% elif review.verdict == 'why' %}Why ??
+                    {% else %}Skip Skip Skip{% endif %}
+                  </span>
+                </div>
+                {% if review.comment %}
+                <p class="review-comment-text">{{ review.comment }}</p>
+                {% endif %}
+                <span class="review-date">{{ review.created_at|date:"M d, Y" }}</span>
+              </div>
+              {% empty %}
+              <p class="no-reviews-notice" id="noReviewsNotice">No written reviews yet. Be the first to share your thoughts!</p>
+              {% endfor %}
+            </div>
+          </section>
+
+        </div>
+
+      </div>
+
+      <!-- Related Movies in Same Language -->
+      {% if related_movies %}
+      <section class="related-section">
+        <h3 class="related-title">More {{ movie.get_category_display }} Movies You Might Like</h3>
+        <div class="movies-grid movies-grid-3">
+          {% for rm in related_movies %}
+          <a href="{% url 'movies:movie_detail' rm.id %}" class="movie-card-link-wrapper">
+            <article class="movie-card clean-card compact-card">
+              <div class="card-media">
+                <img src="{{ rm.get_poster_url }}" alt="{{ rm.title }}" class="movie-poster" loading="lazy">
+                <span class="category-tag tag-{{ rm.category }}">{{ rm.get_category_display }}</span>
+                <div class="poster-hover-play">
+                  <div class="hover-play-circle"
+                       data-trailer-url="{{ rm.get_trailer_interactive_embed_url }}"
+                       data-youtube-url="{{ rm.get_trailer_watch_url }}"
+                       data-movie-title="{{ rm.title }}"
+                       title="Watch {{ rm.title }} Trailer">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="card-info-lower">
+                <h4 class="movie-title">{{ rm.title }}</h4>
+                <div class="movie-meta-bottom">
+                  <span class="content-type-pill">{{ rm.get_content_type_display }}</span>
+                  <span class="meta-dot">•</span>
+                  <span class="release-date-text">{{ rm.release_year }}</span>
+                </div>
+              </div>
+            </article>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+    </div>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-info">
+        <p class="footer-brand">CineVerdict</p>
+        <p class="footer-tagline">Simple, community-driven verdicts and reviews for Hindi, Telugu, Tamil, Bengali, Kannada, Malayalam, and Punjabi movies.</p>
+      </div>
+      <div class="footer-nav">
+        <span class="footer-nav-title">Categories Covered:</span>
+        <div class="footer-chips">
+          <span>Hindi Cinema</span>
+          <span>Telugu</span>
+          <span>Tamil</span>
+          <span>Bengali</span>
+          <span>Kannada</span>
+          <span>Malayalam</span>
+          <span>Punjabi</span>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">
+        <p>&copy; 2026 CineVerdict. Built with HTML, CSS, JavaScript & Django.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       CINEMATIC TRAILER LIGHTBOX MODAL (Native Dialog with Light-Dismiss)
+       ========================================================================= -->
+  <dialog id="trailerModal" class="trailer-modal" closedby="any" aria-labelledby="trailerModalTitle">
+    <div class="trailer-modal-content">
+      <header class="trailer-modal-header">
+        <div class="trailer-header-info">
+          <span class="trailer-live-tag"><span class="live-dot"></span> NOW PLAYING</span>
+          <h2 id="trailerModalTitle" class="trailer-modal-title">{{ movie.title }} — Official Trailer</h2>
+        </div>
+        <button type="button" class="trailer-modal-close" id="closeTrailerBtn" aria-label="Close trailer dialog" onclick="closeTrailerModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+
+      <div class="trailer-video-responsive">
+        <iframe 
+          id="modalTrailerIframe" 
+          src="" 
+          title="{{ movie.title }} Official Trailer" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <footer class="trailer-modal-footer">
+        <div class="trailer-footer-tip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Press <kbd>Esc</kbd> or click backdrop to exit</span>
+        </div>
+        <a id="modalYoutubeFallback" href="{{ movie.get_trailer_watch_url }}" target="_blank" rel="noopener noreferrer" class="youtube-direct-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <span>Watch on YouTube</span>
+        </a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Auth Modal (Sign In / Register) -->
+  {% include 'movies/includes/auth_modal.html' %}
+
+  <!-- Auth State Configuration for JavaScript -->
+  <script>
+    window.IS_AUTHENTICATED = {{ request.user.is_authenticated|yesno:"true,false" }};
+    window.CURRENT_USER = "{{ request.user.username|default:''|escapejs }}";
+    window.CURRENT_USER_EMAIL = "{{ request.user.email|default:''|escapejs }}";
+    window.USER_VERDICT = "{{ user_review.verdict|default:''|escapejs }}";
+  </script>
+
+  <!-- Scripts -->
+  <script src="{% static 'movies/js/app.js' %}?v=4.9"></script>
+</body>
+</html>
+

@@ -1,0 +1,295 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>CineVerdict - Indian Cinema Movie Reviews & Ratings</title>
+  <meta name="description" content="Discover movies across Hindi, Telugu, Tamil, Bengali, Kannada, Malayalam, and Punjabi cinema. Give your verdict: This is Cinema, ok good, or Skip it bro!">
+  
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="{% static 'movies/css/style.css' %}?v=4.9">
+</head>
+<body>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-main">
+      <div class="brand-area">
+        <a href="/" class="brand-logo" aria-label="CineVerdict Home">
+          <span class="logo-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+          </span>
+          <div class="logo-text">
+            <span class="logo-title">Cine<span class="highlight">Verdict</span></span>
+            <span class="logo-subtitle">Movie Verdicts & Reviews</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Search Box -->
+      <div class="header-search-wrapper">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input 
+            type="search" 
+            id="movieSearchInput" 
+            placeholder="Search movie by title, actor, director..." 
+            value="{{ search_query }}"
+            aria-label="Search movies"
+            autocomplete="off"
+          >
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="Clear search" style="display: none;">&times;</button>
+        </div>
+      </div>
+
+      <!-- User Auth State in Header -->
+      <div class="header-auth-area" id="headerAuthArea">
+        {% if request.user.is_authenticated %}
+        <div class="user-profile-menu">
+          <span class="user-greeting">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <strong class="auth-username">{{ request.user.username }}</strong>
+          </span>
+          <a href="{% url 'movies:logout' %}?next={{ request.path }}" class="btn-auth-logout" id="headerLogoutBtn" title="Log out">Sign Out</a>
+        </div>
+        {% else %}
+        <div class="auth-buttons-dock">
+          <button type="button" class="btn-auth-login" id="openSignInBtn" onclick="openAuthModal('signin')">Sign In</button>
+          <button type="button" class="btn-auth-register" id="openSignUpBtn" onclick="openAuthModal('signup')">Sign Up</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Category Filter Navigation Bar in Header -->
+    <nav class="category-nav-bar" aria-label="Movie language and industry categories">
+      <div class="container category-scroll-container">
+        <ul class="category-list" role="tablist" id="categoryList">
+          <!-- Dynamic Smooth Sliding Red Glass Layer -->
+          <div class="category-glass-slider" id="categoryGlassSlider" aria-hidden="true">
+            <div class="glass-slider-shine"></div>
+          </div>
+
+          {% for cat in categories %}
+          <li class="category-item" role="presentation">
+            <a 
+              href="{% if cat.key == 'all' %}/{% else %}/?category={{ cat.key }}{% endif %}"
+              class="category-tab {% if selected_category == cat.key %}active{% endif %}"
+              data-category="{{ cat.key }}"
+              role="tab"
+              aria-selected="{% if selected_category == cat.key %}true{% else %}false{% endif %}"
+            >
+              <span class="cat-name">{{ cat.name }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- Hero / Section Sub-bar -->
+      <section class="browse-header">
+        <div class="browse-info">
+          <h1 id="activeCategoryHeading" class="browse-title">
+            {% if selected_category == 'all' or not selected_category %}
+              All Indian Movies
+            {% elif selected_category == 'hindi' %}
+              Hindi Cinema Movies
+            {% elif selected_category == 'telugu' %}
+              Telugu Cinema Movies
+            {% elif selected_category == 'tamil' %}
+              Tamil Cinema Movies
+            {% elif selected_category == 'bengali' %}
+              Bengali Cinema Movies
+            {% elif selected_category == 'kannada' %}
+              Kannada Cinema Movies
+            {% elif selected_category == 'malayalam' %}
+              Malayalam Cinema Movies
+            {% elif selected_category == 'punjabi' %}
+              Punjabi Cinema Movies
+            {% else %}
+              {{ selected_category|title }} Movies
+            {% endif %}
+          </h1>
+        </div>
+
+        <!-- Filter & Sorting Bar -->
+        <div class="browse-controls">
+          <span class="movie-count-badge" id="movieCountBadge">
+            Showing <strong id="visibleCount">{{ visible_count }}</strong> movies
+          </span>
+
+          <div class="sort-selector">
+            <label for="sortDropdown">Sort:</label>
+            <select id="sortDropdown" class="sort-dropdown" aria-label="Sort movies by">
+              <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>Featured / Interleaved</option>
+              <option value="peak_cinema" {% if sort_by == 'peak_cinema' or sort_by == 'cinema' %}selected{% endif %}>Most 'Peak Cinema'</option>
+              <option value="votes" {% if sort_by == 'votes' %}selected{% endif %}>Most Total Votes</option>
+              <option value="year" {% if sort_by == 'year' %}selected{% endif %}>Release Year</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <div id="noMoviesMessage" class="empty-state" style="display: {% if visible_count == 0 %}flex{% else %}none{% endif %};">
+        <div class="empty-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </div>
+        <h3>No movies found</h3>
+        <p>Try selecting another language from the header or clearing your search filter.</p>
+        <button type="button" class="btn btn-primary" onclick="resetFilters()">View All Movies</button>
+      </div>
+
+      <!-- Clean 6-Cards-Per-Row Movies Grid -->
+      <section class="movies-grid movies-grid-6 movies-grid-3" id="moviesGrid" aria-live="polite">
+        {% for movie in movies %}
+        <a 
+          href="{% url 'movies:movie_detail' movie.id %}" 
+          class="movie-card-link-wrapper"
+          id="movie-card-link-{{ movie.id }}"
+          data-id="{{ movie.id }}" 
+          data-category="{{ movie.category }}"
+          data-title="{{ movie.title|lower }}"
+          data-director="{{ movie.director|lower }}"
+          data-cast="{{ movie.cast|lower }}"
+          data-genre="{{ movie.genre|lower }}"
+          data-year="{{ movie.release_year }}"
+          data-cinema="{{ movie.peak_cinema_count }}"
+          data-peak-cinema="{{ movie.peak_cinema_count }}"
+          data-perfect="{{ movie.perfect_count }}"
+          data-alright="{{ movie.its_alright_count }}"
+          data-why="{{ movie.why_count }}"
+          data-skip="{{ movie.skip_skip_skip_count }}"
+          data-votes="{{ movie.total_votes }}"
+          style="display: {% if selected_category == 'all' or not selected_category or movie.category == selected_category %}flex{% else %}none{% endif %};"
+        >
+          <article class="movie-card clean-card compact-card" id="movie-card-{{ movie.id }}">
+            
+            <!-- Media: Movie Poster with Smooth Hover Zoom & Play Button -->
+            <div class="card-media">
+              <img 
+                src="{{ movie.get_poster_url }}" 
+                alt="Poster for {{ movie.title }}" 
+                class="movie-poster" 
+                loading="lazy"
+                onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22400%22%20height%3D%22600%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20fill%3D%22%23202530%22%20width%3D%22400%22%20height%3D%22600%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%22200%22%20y%3D%22300%22%20font-family%3D%22sans-serif%22%20text-anchor%3D%22middle%22%3E{{ movie.title|urlencode }}%3C%2Ftext%3E%3C%2Fsvg%3E';"
+              >
+              <div class="poster-overlay-top">
+                <span class="category-tag tag-{{ movie.category }}">{{ movie.get_category_display }}</span>
+              </div>
+            </div>
+
+            <!-- Lower Side: Movie Title, Type (Movie/Series) and Release Date -->
+            <div class="card-info-lower">
+              <h2 class="movie-title">{{ movie.title }}</h2>
+              <div class="movie-meta-bottom">
+                <span class="content-type-pill">{{ movie.get_content_type_display }}</span>
+                <span class="meta-dot">•</span>
+                <span class="release-date-text">{{ movie.release_year }}</span>
+              </div>
+            </div>
+
+          </article>
+        </a>
+        {% endfor %}
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-info">
+        <p class="footer-brand">CineVerdict</p>
+        <p class="footer-tagline">Simple, community-driven verdicts and reviews for Hindi, Telugu, Tamil, Bengali, Kannada, Malayalam, and Punjabi movies.</p>
+      </div>
+      <div class="footer-nav">
+        <span class="footer-nav-title">Categories Covered:</span>
+        <div class="footer-chips">
+          <span>Hindi Cinema</span>
+          <span>Telugu</span>
+          <span>Tamil</span>
+          <span>Bengali</span>
+          <span>Kannada</span>
+          <span>Malayalam</span>
+          <span>Punjabi</span>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">
+        <p>&copy; 2026 CineVerdict.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       CINEMATIC TRAILER LIGHTBOX MODAL (Native Dialog with Light-Dismiss)
+       ========================================================================= -->
+  <dialog id="trailerModal" class="trailer-modal" closedby="any" aria-labelledby="trailerModalTitle">
+    <div class="trailer-modal-content">
+      <header class="trailer-modal-header">
+        <div class="trailer-header-info">
+          <span class="trailer-live-tag"><span class="live-dot"></span> NOW PLAYING</span>
+          <h2 id="trailerModalTitle" class="trailer-modal-title">Official Movie Trailer</h2>
+        </div>
+        <button type="button" class="trailer-modal-close" id="closeTrailerBtn" aria-label="Close trailer dialog" onclick="closeTrailerModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+
+      <div class="trailer-video-responsive">
+        <iframe 
+          id="modalTrailerIframe" 
+          src="" 
+          title="Official Trailer" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <footer class="trailer-modal-footer">
+        <div class="trailer-footer-tip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Press <kbd>Esc</kbd> or click backdrop to exit</span>
+        </div>
+        <a id="modalYoutubeFallback" href="#" target="_blank" rel="noopener noreferrer" class="youtube-direct-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <span>Watch on YouTube</span>
+        </a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Auth Modal (Sign In / Register) -->
+  {% include 'movies/includes/auth_modal.html' %}
+
+  <!-- Auth State Configuration for JavaScript -->
+  <script>
+    window.IS_AUTHENTICATED = {{ request.user.is_authenticated|yesno:"true,false" }};
+    window.CURRENT_USER = "{{ request.user.username|default:''|escapejs }}";
+    window.CURRENT_USER_EMAIL = "{{ request.user.email|default:''|escapejs }}";
+  </script>
+
+  <!-- Scripts -->
+  <script src="{% static 'movies/js/app.js' %}?v=4.9"></script>
+</body>
+</html>
